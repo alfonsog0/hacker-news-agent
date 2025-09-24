@@ -1,0 +1,9 @@
+requests
+trafilatura
+readability-lxml
+lxml
+beautifulsoup4
+tenacity
+python-dotenv
+openai
+google-generativeai

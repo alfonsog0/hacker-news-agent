@@ -9,3 +9,4 @@ __pycache__/
 # Output
 sample_output/
 !.gitkeep
+.env
