@@ -1,7 +1,8 @@
-# hn_client.py
 import json
 from urllib.request import urlopen
 from urllib.error import URLError
+import re
+from html import unescape
 
 BASE = "https://hacker-news.firebaseio.com/v0"
 
@@ -41,20 +42,40 @@ def hydrate(ids, limit=150):
         })
     return out
 
-def top_comments_text(story_id: int, k: int = 5) -> str:
-    """Concatenate up to k top-level comments' text (simple order)."""
-    it = item(story_id)
-    if not it or not it.get("kids"):
+def _clean_comment_text(html_text: str) -> str:
+    """Clean HN comment HTML text"""
+    if not html_text:
         return ""
-    parts = []
-    to_try = it["kids"][: max(3, k * 2)]
-    for cid in to_try:
-        c = item(cid)
-        if not c or c.get("deleted") or c.get("dead"):
+    
+    text = unescape(html_text)
+    text = re.sub(r'<p>', '\n\n', text)
+    text = re.sub(r'<br/?>', '\n', text)
+    text = re.sub(r'</?[^>]+>', '', text)
+    text = re.sub(r'\n{3,}', '\n\n', text)
+    text = re.sub(r'[ \t]+', ' ', text)
+    return text.strip()
+
+def top_comments_text(story_id: int, k: int = 5) -> str:
+    """Get text from top-level comments"""
+    story = item(story_id)
+    if not story or not story.get("kids"):
+        return ""
+    
+    comment_texts = []
+    for cid in story["kids"][:min(10, k * 2)]:
+        comment = item(cid)
+        if not comment or comment.get("deleted") or comment.get("dead"):
             continue
-        t = c.get("text", "")
-        if t:
-            parts.append(t)
-        if len(parts) >= k:
+            
+        raw_text = comment.get("text", "")
+        if not raw_text:
+            continue
+            
+        clean_text = _clean_comment_text(raw_text)
+        if len(clean_text) >= 50:
+            comment_texts.append(clean_text)
+            
+        if len(comment_texts) >= k:
             break
-    return "\n\n".join(parts)
+    
+    return "\n\n---\n\n".join(comment_texts)[:4000]
