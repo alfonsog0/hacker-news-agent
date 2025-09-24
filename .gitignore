@@ -1,0 +1,11 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+# Editor
+.vscode/
+.idea/
+# Output
+sample_output/
+!.gitkeep
